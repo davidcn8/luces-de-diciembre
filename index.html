@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14281d">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Nuestro pequeño calendario de Adviento</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Great+Vibes&family=Caveat:wght@500;600&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div id="preview-banner" class="preview-banner" hidden></div>
+
+  <header class="hero">
+    <div class="garland" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+    <div class="topbar">
+      <button id="wallet-btn" class="icon-btn" aria-label="Ver mis vales">🎟️</button>
+      <button id="sound-btn" class="icon-btn" aria-label="Silenciar sonido">🔊</button>
+    </div>
+    <p class="for-line" id="for-line">Para ti</p>
+    <h1 class="title" id="title">Nuestro pequeño calendario de Adviento</h1>
+    <span class="title-heart" aria-hidden="true">❤</span>
+    <p class="subtitle" id="subtitle"></p>
+
+    <div class="countdown">
+      <p id="countdown-main" class="countdown-main"></p>
+      <p id="next-door" class="next-door" hidden></p>
+      <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+      <p id="progress-text" class="progress-text"></p>
+    </div>
+    <button id="today-btn" class="cta" hidden></button>
+  </header>
+
+  <section class="dedication-card" aria-label="Dedicatoria">
+    <span class="dc-star" aria-hidden="true">✦</span>
+    <div id="dedication"></div>
+    <p id="signature" class="dc-sign"></p>
+  </section>
+
+  <main>
+    <div class="legend" aria-hidden="true">
+      <span><i class="lg lg-open"></i>Abierto</span>
+      <span><i class="lg lg-today"></i>Disponible</span>
+      <span><i class="lg lg-locked"></i>Bloqueado</span>
+    </div>
+    <div id="calendar" class="calendar" aria-label="Calendario de 24 días"></div>
+  </main>
+
+  <footer class="foot">Hecho a mano, con todo mi cariño, por <span id="footer-name"></span> ♥</footer>
+
+  <div id="modal" class="modal" hidden>
+    <div id="open-burst" class="open-burst" aria-hidden="true"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head">
+        <div>
+          <p class="sheet-kicker" id="sheet-kicker"></p>
+          <h2 class="sheet-title" id="sheet-title"></h2>
+        </div>
+        <button id="sheet-close" class="icon-btn close-btn" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="sheet-body" id="sheet-body"></div>
+    </div>
+  </div>
+
+  <script>window.ADV_STATIC = true;</script>
+  <script src="js/core.js"></script>
+  <script src="js/experiences-1.js"></script>
+  <script src="js/experiences-2.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
