@@ -343,14 +343,75 @@
     return () => cancelAnimationFrame(raf);
   };
 
+
+  // Cajita de música (sin audio grabado): «Noche de paz» sintetizada + mensaje línea a línea
+  const SILENT_NIGHT = [
+    ['G4',1.5],['A4',.5],['G4',1],['E4',3], ['G4',1.5],['A4',.5],['G4',1],['E4',3],
+    ['D5',2],['D5',1],['B4',3], ['C5',2],['C5',1],['G4',3],
+    ['A4',2],['A4',1],['C5',1.5],['B4',.5],['A4',1],['G4',1.5],['A4',.5],['G4',1],['E4',3],
+    ['A4',2],['A4',1],['C5',1.5],['B4',.5],['A4',1],['G4',1.5],['A4',.5],['G4',1],['E4',3],
+    ['D5',2],['D5',1],['F5',1.5],['D5',.5],['B4',1],['C5',3],['E5',3],
+    ['C5',1],['G4',1],['E4',1],['G4',1.5],['F4',.5],['D4',1],['C4',6]];
+  const NOTE = n => { const i = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[n[0]]; return 440 * Math.pow(2, (i + (+n[1] - 4) * 12) / 12); };
+  function musicBox(root, d, ctx, cas) {
+    const BEAT = 0.55;
+    const notes = []; let t = 0;
+    for (const [n, b] of SILENT_NIGHT) { notes.push({ t, f: NOTE(n), b }); t += b * BEAT; }
+    const total = t + 1.5;
+    const play = h('button', { class: 'play-btn', 'aria-label': 'Reproducir' }, '▶');
+    const bar = h('div', { class: 'progress cas-prog' }, h('span'));
+    const time = h('span', { class: 'cas-time' }, '0:00');
+    const subs = h('div', { class: 'subs', 'aria-live': 'polite' }, d.lines.map(l => h('p', { class: 'mb-line' }, l)));
+    const out = h('div');
+    root.append(h('div', { class: 'cas-controls' }, play, bar, time), subs, out);
+    const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    let pos = 0, idx = 0, playing = false, startAt = 0, timer = null, done = !!(ctx.result && ctx.result.voucher);
+    const showVoucher = () => { if (d.voucher) out.replaceChildren(h('p', { class: 'x-hint' }, 'Y como toda canción bonita merece bailarse…'), voucherCard(d.voucher, { day: ctx.day })); };
+    const render = () => {
+      bar.firstChild.style.width = Math.min(100, pos / total * 100) + '%';
+      time.textContent = fmt(pos);
+      const k = Math.floor(pos / total * (d.lines.length + 0.6));
+      [...subs.children].forEach((s, i) => s.classList.toggle('on', i < k || done && !playing && pos === 0));
+    };
+    const stop = () => { playing = false; clearTimeout(timer); cas.classList.remove('playing'); play.textContent = '▶'; play.setAttribute('aria-label', 'Reproducir'); };
+    const step = () => {
+      pos = (performance.now() - startAt) / 1000;
+      while (idx < notes.length && notes[idx].t <= pos + 0.05) {
+        const n = notes[idx++];
+        Sound.tone(n.f, Math.max(0.6, n.b * BEAT * 1.4), { vol: 0.12 });
+        Sound.tone(n.f * 2, 0.5, { type: 'triangle', vol: 0.025 });
+      }
+      render();
+      if (pos >= total) {
+        stop(); pos = total; render();
+        confetti({ count: 70, hearts: true });
+        if (!done) { done = true; Sound.chime(); if (d.voucher) ctx.saveResult({ voucher: d.voucher }); }
+        showVoucher(); pos = 0; idx = 0;
+        return;
+      }
+      timer = setTimeout(step, 40);
+    };
+    play.addEventListener('click', () => {
+      if (playing) return stop();
+      Sound.ac();
+      playing = true; startAt = performance.now() - pos * 1000;
+      cas.classList.add('playing'); play.textContent = '❚❚'; play.setAttribute('aria-label', 'Pausa');
+      step();
+    });
+    if (done) showVoucher();
+    render();
+    return stop;
+  }
+
   // ======================= 7 · CASETE =======================
-  X.cassette = (root, d) => {
+  X.cassette = (root, d, ctx) => {
     const reels = [h('span', { class: 'reel' }, h('i'), h('i'), h('i')), h('span', { class: 'reel' }, h('i'), h('i'), h('i'))];
     const cas = h('div', { class: 'cassette' },
       h('div', { class: 'cas-label' }, h('span', { class: 'cas-side' }, 'A'), h('span', { class: 'cas-title' }, d.label || 'Para ti')),
       h('div', { class: 'cas-window' }, reels[0], h('span', { class: 'cas-tape' }), reels[1]),
       h('div', { class: 'cas-bottom' }, h('i'), h('i'), h('i'), h('i')));
     root.append(intro(d.intro), h('div', { class: 'cas-stage' }, cas));
+    if (!d.audio && d.lines && d.lines.length) return musicBox(root, d, ctx, cas);
     if (!d.audio) {
       root.append(h('p', { class: 'x-hint' }, '🎙️ Audio pendiente de añadir'));
       return;
