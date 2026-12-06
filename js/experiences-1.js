@@ -344,6 +344,71 @@
   };
 
 
+
+  // Canción de YouTube (vídeo oficial insertado) que suena en la cinta, con frases y vale
+  function loadYT() {
+    if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+    return new Promise(res => {
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { prev && prev(); res(window.YT); };
+      if (!document.querySelector('script[data-yt]')) document.head.append(h('script', { src: 'https://www.youtube.com/iframe_api', 'data-yt': '1' }));
+    });
+  }
+  function ytTape(root, d, ctx, cas) {
+    const id = (String(d.youtube).match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/) || [, d.youtube])[1];
+    const play = h('button', { class: 'play-btn', 'aria-label': 'Reproducir', disabled: true }, '…');
+    const bar = h('div', { class: 'progress cas-prog' }, h('span'));
+    const time = h('span', { class: 'cas-time' }, '0:00');
+    const holder = h('div');
+    const video = h('div', { class: 'yt-wrap' }, holder);
+    const lines = d.lines || [];
+    const subs = h('div', { class: 'subs', 'aria-live': 'polite' }, lines.map(l => h('p', { class: 'mb-line' }, l)));
+    const out = h('div');
+    root.append(h('div', { class: 'cas-controls' }, play, bar, time), video,
+      d.songCredit ? h('p', { class: 'yt-credit' }, d.songCredit) : null, subs, out);
+    const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    let player = null, timer = null, done = !!(ctx.result && ctx.result.voucher), alive = true;
+    const showVoucher = () => { if (d.voucher && !out.firstChild) out.replaceChildren(h('p', { class: 'x-hint' }, 'Y como toda canción bonita merece bailarse…'), voucherCard(d.voucher, { day: ctx.day })); };
+    const win = () => {
+      if (!done) { done = true; Sound.chime(); confetti({ count: 70, hearts: true }); if (d.voucher) ctx.saveResult({ voucher: d.voucher }); }
+      showVoucher();
+    };
+    const tick = () => {
+      if (!player || !player.getDuration) return;
+      const dur = player.getDuration() || 0, cur = player.getCurrentTime() || 0;
+      const p = dur ? cur / dur : 0;
+      bar.firstChild.style.width = Math.min(100, p * 100) + '%';
+      time.textContent = fmt(cur);
+      // las frases van apareciendo durante el primer 70 % de la canción
+      const k = Math.floor(Math.min(1, p / 0.7) * lines.length + (p > 0 ? 1 : 0));
+      [...subs.children].forEach((s, i) => s.classList.toggle('on', done || i < k));
+      if (p >= 0.7) win();
+    };
+    if (done) { [...subs.children].forEach(s => s.classList.add('on')); showVoucher(); }
+    loadYT().then(YT => {
+      if (!alive) return;
+      player = new YT.Player(holder, {
+        videoId: id, host: 'https://www.youtube-nocookie.com',
+        playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+        events: {
+          onReady: () => { play.disabled = false; play.textContent = '▶'; },
+          onStateChange: e => {
+            const on = e.data === YT.PlayerState.PLAYING;
+            cas.classList.toggle('playing', on);
+            play.textContent = on ? '❚❚' : '▶'; play.setAttribute('aria-label', on ? 'Pausa' : 'Reproducir');
+            clearInterval(timer); if (on) timer = setInterval(tick, 250);
+            if (e.data === YT.PlayerState.ENDED) { tick(); win(); }
+          },
+        },
+      });
+    });
+    play.addEventListener('click', () => {
+      if (!player || !player.getPlayerState) return;
+      player.getPlayerState() === YT.PlayerState.PLAYING ? player.pauseVideo() : player.playVideo();
+    });
+    return () => { alive = false; clearInterval(timer); try { player && player.destroy(); } catch {} };
+  }
+
   // Cajita de música (sin audio grabado): «Noche de paz» sintetizada + mensaje línea a línea
   const SILENT_NIGHT = [
     ['G4',1.5],['A4',.5],['G4',1],['E4',3], ['G4',1.5],['A4',.5],['G4',1],['E4',3],
@@ -411,6 +476,7 @@
       h('div', { class: 'cas-window' }, reels[0], h('span', { class: 'cas-tape' }), reels[1]),
       h('div', { class: 'cas-bottom' }, h('i'), h('i'), h('i'), h('i')));
     root.append(intro(d.intro), h('div', { class: 'cas-stage' }, cas));
+    if (!d.audio && d.youtube) return ytTape(root, d, ctx, cas);
     if (!d.audio && d.lines && d.lines.length) return musicBox(root, d, ctx, cas);
     if (!d.audio) {
       root.append(h('p', { class: 'x-hint' }, '🎙️ Audio pendiente de añadir'));
