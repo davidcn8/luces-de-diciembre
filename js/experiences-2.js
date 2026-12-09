@@ -5,7 +5,7 @@
   'use strict';
   const { h, wait, paragraphs, photo, shuffle, Sound, vibrate, confetti, voucherCard, toast } = ADV;
   const X = ADV.Experiences = ADV.Experiences || {};
-  const intro = t => t ? h('p', { class: 'x-intro' }, t) : null;
+  const intro = t => t ? h('p', { class: 'x-intro' }, t) : '';
 
   // ======================= 13 · ESTO O AQUELLO =======================
   X.thisorthat = (root, d, ctx) => {

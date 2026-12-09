@@ -6,7 +6,7 @@
   'use strict';
   const { h, wait, paragraphs, photo, shuffle, Sound, vibrate, confetti, voucherCard, toast, onShake, askMotionPermission } = ADV;
   const X = ADV.Experiences = ADV.Experiences || {};
-  const intro = t => t ? h('p', { class: 'x-intro' }, t) : null;
+  const intro = t => t ? h('p', { class: 'x-intro' }, t) : '';
 
   // ---------- Capa "rasca" reutilizable ----------
   ADV.scratchLayer = function (host, { label = 'Rasca aquí ✨', onDone, threshold = 0.55, brush = 24 } = {}) {
@@ -365,7 +365,7 @@
     const subs = h('div', { class: 'subs', 'aria-live': 'polite' }, lines.map(l => h('p', { class: 'mb-line' }, l)));
     const out = h('div');
     root.append(h('div', { class: 'cas-controls' }, play, bar, time), video,
-      d.songCredit ? h('p', { class: 'yt-credit' }, d.songCredit) : null, subs, out);
+      d.songCredit ? h('p', { class: 'yt-credit' }, d.songCredit) : '', subs, out);
     const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
     let player = null, timer = null, done = !!(ctx.result && ctx.result.voucher), alive = true;
     const showVoucher = () => { if (d.voucher && !out.firstChild) out.replaceChildren(h('p', { class: 'x-hint' }, 'Y como toda canción bonita merece bailarse…'), voucherCard(d.voucher, { day: ctx.day })); };
@@ -488,7 +488,7 @@
     const time = h('span', { class: 'cas-time' }, '0:00');
     const lines = (!d.transcript || ADV.isPending(d.transcript)) ? [] : d.transcript.split(/(?<=[.!?…])\s+|\n+/).filter(Boolean);
     const subs = h('div', { class: 'subs', 'aria-live': 'polite' }, lines.map(l => h('span', null, l + ' ')));
-    root.append(h('div', { class: 'cas-controls' }, play, bar, time), audio, lines.length ? subs : null);
+    root.append(h('div', { class: 'cas-controls' }, play, bar, time), audio, lines.length ? subs : '');
     const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
     play.addEventListener('click', () => { audio.paused ? audio.play() : audio.pause(); });
     audio.addEventListener('play', () => { cas.classList.add('playing'); play.textContent = '❚❚'; play.setAttribute('aria-label', 'Pausa'); });
