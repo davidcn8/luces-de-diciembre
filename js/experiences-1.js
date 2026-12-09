@@ -729,7 +729,7 @@
       const fb = h('p', { class: 'tr-fb', 'aria-live': 'polite' });
       const check = () => {
         if (!input.value.trim()) return;
-        if (norm(input.value) === norm(c.answer)) {
+        if (String(c.answer || '').split('|').some(a => norm(a) && norm(a) === norm(input.value))) {
           Sound.success(); vibrate([30, 40, 30]); solved++;
           ctx.saveResult({ solved });
           stage.querySelector('.tr-card').classList.add('solved');
