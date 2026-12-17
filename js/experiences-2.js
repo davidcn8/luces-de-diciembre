@@ -629,4 +629,62 @@
     loop();
     return () => { stop = true; cancelAnimationFrame(raf); };
   }
+
+  // ======================= CUMPLEAÑOS =======================
+  // Tarta con velas: al soplarlas (tocarlas) suena «Cumpleaños feliz», aparece el vale
+  // y después un segundo regalo que espera a veros en persona.
+  const HB = [['G4',.75],['G4',.25],['A4',1],['G4',1],['C5',1],['B4',2],
+    ['G4',.75],['G4',.25],['A4',1],['G4',1],['D5',1],['C5',2],
+    ['G4',.75],['G4',.25],['G5',1],['E5',1],['C5',1],['B4',1],['A4',2],
+    ['F5',.75],['F5',.25],['E5',1],['C5',1],['D5',1],['C5',3]];
+  const hz = n => 440 * Math.pow(2, ({ C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[n[0]] + (+n[1] - 4) * 12) / 12);
+  function playBirthday() {
+    let t = 0;
+    for (const [n, b] of HB) { Sound.tone(hz(n), Math.max(.35, b * .5), { type: 'triangle', vol: .1, delay: t }); Sound.tone(hz(n) * 2, .3, { vol: .03, delay: t }); t += b * .42; }
+  }
+  X.birthday = (root, d, ctx) => {
+    const n = Math.max(1, Math.min(9, +d.candles || 5));
+    let done = !!(ctx.result && ctx.result.blown);
+    const flames = [];
+    const candles = h('div', { class: 'bd-candles' }, Array.from({ length: n }, (_, i) => {
+      const fl = h('span', { class: 'bd-flame' + (done ? ' out' : '') });
+      flames.push(fl);
+      const c = h('button', { class: 'bd-candle', style: { '--i': i }, 'aria-label': 'Soplar vela ' + (i + 1) }, fl, h('span', { class: 'bd-smoke' }));
+      c.addEventListener('click', () => blow(i));
+      return c;
+    }));
+    const cake = h('div', { class: 'bd-cake' + (done ? ' lit-out' : '') }, candles,
+      h('div', { class: 'bd-tier bd-top' }, h('span', { class: 'bd-drip' })),
+      h('div', { class: 'bd-tier bd-bottom' }, h('span', { class: 'bd-drip' }), h('span', { class: 'bd-dots' })),
+      h('div', { class: 'bd-plate' }));
+    const hint = h('p', { class: 'x-hint pulse' }, done ? '🎉 ¡Deseo pedido!' : 'Pide un deseo… y toca las velas para soplarlas 🕯️');
+    const out = h('div', { class: 'bd-gifts' });
+    root.append(h('div', { class: 'bd-head' }, h('p', { class: 'bd-kicker' }, d.kicker || ''), h('h3', { class: 'bd-title' }, d.headline || '¡Feliz cumpleaños!')),
+      intro(d.intro), h('div', { class: 'bd-stage' }, cake), hint, out);
+
+    function blow(i) {
+      if (done || flames[i].classList.contains('out')) return;
+      flames[i].classList.add('out'); flames[i].parentNode.classList.add('puff');
+      Sound.noise(.25, .06, 900); vibrate(20);
+      if (flames.every(f => f.classList.contains('out'))) {
+        done = true; cake.classList.add('lit-out');
+        hint.textContent = '🎉 ¡Deseo pedido!'; hint.classList.remove('pulse');
+        setTimeout(() => { confetti({ count: 160 }); playBirthday(); }, 300);
+        ctx.saveResult({ blown: true, voucher: d.voucher });
+        setTimeout(gifts, 900);
+      }
+    }
+    function gifts() {
+      out.replaceChildren(
+        h('p', { class: 'bd-step fade-in' }, d.firstGiftLabel || 'Tu primer regalo:'),
+        h('div', { class: 'fade-in' }, voucherCard(d.voucher, { day: ctx.day })));
+      const box = h('button', { class: 'bd-box', 'aria-label': 'Siguiente regalo' }, h('span', { class: 'bd-lid' }), h('span', { class: 'bd-body' }), h('span', { class: 'bd-lock' }, '🔒'));
+      const msg = h('p', { class: 'bd-wait' }, d.nextGiftText || '');
+      box.addEventListener('click', () => { box.classList.remove('wiggle'); void box.offsetWidth; box.classList.add('wiggle'); Sound.pop(); vibrate(30); msg.classList.add('show'); });
+      setTimeout(() => out.append(h('div', { class: 'bd-next fade-in' }, h('p', { class: 'bd-step' }, d.secondGiftLabel || 'Y tu siguiente regalo…'), box, msg,
+        d.signature ? h('p', { class: 'bd-sign' }, d.signature) : '')), done && ctx.result ? 0 : 1200);
+    }
+    if (done) gifts();
+  };
+
 })();
